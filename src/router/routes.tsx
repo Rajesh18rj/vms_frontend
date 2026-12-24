@@ -24,6 +24,9 @@ import Users from "../pages/Users";
 import UserDetail from "../pages/UserDetail";
 import CameraGroup from "../pages/CameraGroup";
 import CameraGroupForm from "../pages/CameraGroupForm";
+import Branches from "../pages/Branch";
+import Locations from "../pages/Location";
+import Manufacturers from "../pages/Manufacturer";
 
 
 
@@ -56,6 +59,55 @@ const routes = [
     layout: "blank",
   },
   {
+  path: "/branch",
+  element: (
+    <ProtectedRoute>
+      <Branches />
+    </ProtectedRoute>
+  ),
+  layout: "default",
+},
+{
+    path: "/floor",
+    element: (
+        <ProtectedRoute>
+            <Floors />
+        </ProtectedRoute>
+    ),
+    layout: "default",
+},
+{
+  path: "/location",
+  element: (
+    <ProtectedRoute>
+      <Locations />
+    </ProtectedRoute>
+  ),
+  layout: "default",
+},
+
+{
+  path: "/manufacturer",
+  element: (
+    <ProtectedRoute>
+      <Manufacturers />
+    </ProtectedRoute>
+  ),
+  layout: "default",
+},
+
+{
+  path: "/nvr",
+  element: (
+    <ProtectedRoute>
+      <NVR />
+    </ProtectedRoute>
+  ),
+  layout: "default",
+},
+
+
+  {
     path: "/camera",
     element: (
       <ProtectedRoute>
@@ -79,15 +131,6 @@ const routes = [
     element: (
       <ProtectedRoute>
         <Blocks />
-      </ProtectedRoute>
-    ),
-    layout: "default",
-  },
-  {
-    path: "/floor",
-    element: (
-      <ProtectedRoute>
-        <Floors />
       </ProtectedRoute>
     ),
     layout: "default",

@@ -299,8 +299,8 @@ const handleCloseModal = () => {
                 className="w-11-5 ltr:-ml-1 rtl:-mr-1 inline"
                 src={
                   dark_theme
-                    ? "/assets/images/logo.png"
-                    : "/assets/images/logo.png"
+                    ? "/assets/images/logo_new.jpeg"
+                    : "/assets/images/logo_new.jpeg"
                 }
                 alt="logo"
               />
@@ -327,7 +327,7 @@ const handleCloseModal = () => {
               // }}
               className="text-2xl font-bold text-gray-600 dark:text-white-light"
             >
-              CCTV Camera Based Attendance System
+              VMS — Video Management Software Admin Panel
             </h2>
             {/* <ul className="flex items-center space-x-2 rtl:space-x-reverse dark:text-[#d0d2d6]">
                             <li>

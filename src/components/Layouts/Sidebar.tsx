@@ -31,6 +31,9 @@ import IconMenuUsers from "../Icon/Menu/IconMenuUsers";
 import IconMenuPages from "../Icon/Menu/IconMenuPages";
 import IconMenuAuthentication from "../Icon/Menu/IconMenuAuthentication";
 import IconMenuDocumentation from "../Icon/Menu/IconMenuDocumentation";
+import { Blocks } from "lucide-react";
+import { Layers } from "lucide-react";
+import { Factory } from "lucide-react";
 import {
   AlignStartVertical,
   AlignVerticalJustifyEnd,
@@ -56,6 +59,8 @@ import {
   SwitchCamera,
   User,
   UserStar,
+    MapPin,
+
 } from "lucide-react";
 import IconUsers from "../Icon/IconUsers";
 import IconSettings from "../Icon/IconSettings";
@@ -153,8 +158,8 @@ const Sidebar = () => {
                 className="w-11-5 ml-[5px] flex-none cursor-pointer"
                 src={
                   dark_theme
-                    ? "/assets/images/logo.png"
-                    : "/assets/images/logo.png"
+                    ? "/assets/images/logo_new.jpeg"
+                    : "/assets/images/logo_new.jpeg"
                 }
                 alt="logo"
               />
@@ -202,7 +207,7 @@ const Sidebar = () => {
                     }`}
                 >
                   {/* Attendance System */}
-                  <li>
+                  {/* <li>
                     <NavLink
                       to="/dashboard"
                       className={({ isActive }) =>
@@ -215,7 +220,7 @@ const Sidebar = () => {
                       <span className="w-2 h-2 rounded-full bg-current"></span>
                       Attendance
                     </NavLink>
-                  </li>
+                  </li> */}
                   {/* Health Check */}
                   <li>
                     <NavLink
@@ -294,61 +299,21 @@ const Sidebar = () => {
 
               {user_role == "Super Admin" && (
                 <li className="menu nav-item">
-                  <NavLink to="/live-attendance" className="nav-link group">
+                    <NavLink to="/branch" className="nav-link group">
                     <div className="flex items-center">
-                      <CameraIcon className="group-hover:!text-primary shrink-0" />
-                      <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                        Live Attendance
-                      </span>
+                        <Building2 className="group-hover:!text-primary shrink-0" />
+                        <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
+                        Branch
+                        </span>
                     </div>
-                  </NavLink>
+                    </NavLink>
                 </li>
-              )}
-              <li className="menu nav-item">
-                <NavLink to="/category" className="nav-link group">
-                  <div className="flex items-center">
-                    <AlignStartVertical className="group-hover:!text-primary shrink-0" />
-                    <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                      Category
-                    </span>
-                  </div>
-                </NavLink>
-              </li>
-              <li className="menu nav-item">
-                <NavLink to="/department" className="nav-link group">
-                  <div className="flex items-center">
-                    <BriefcaseBusiness className="group-hover:!text-primary shrink-0" />
-                    <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                      Department
-                    </span>
-                  </div>
-                </NavLink>
-              </li>
-              <li className="menu nav-item">
-                <NavLink to="/designation" className="nav-link group">
-                  <div className="flex items-center">
-                    <UserStar className="group-hover:!text-primary shrink-0" />
-                    <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                      Designation
-                    </span>
-                  </div>
-                </NavLink>
-              </li>
-              <li className="menu nav-item">
-                <NavLink to="/employee" className="nav-link group">
-                  <div className="flex items-center">
-                    <User className="group-hover:!text-primary shrink-0" />
-                    <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                      Employee
-                    </span>
-                  </div>
-                </NavLink>
-              </li>
+                )}
               {user_role == "Super Admin" && (
                 <li className="menu nav-item">
                   <NavLink to="/block" className="nav-link group">
                     <div className="flex items-center">
-                      <Building2 className="group-hover:!text-primary shrink-0" />
+                      <Blocks className="group-hover:!text-primary shrink-0" />
                       <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
                         Block
                       </span>
@@ -360,7 +325,7 @@ const Sidebar = () => {
                 <li className="menu nav-item">
                   <NavLink to="/floor" className="nav-link group">
                     <div className="flex items-center">
-                      <AlignVerticalJustifyEnd className="group-hover:!text-primary shrink-0" />
+                      <Layers className="group-hover:!text-primary shrink-0" />
                       <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
                         Floor
                       </span>
@@ -368,18 +333,31 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
-              {user_role == "Super Admin" && (
+                {user_role == "Super Admin" && (
                 <li className="menu nav-item">
-                  <NavLink to="/section" className="nav-link group">
+                    <NavLink to="/location" className="nav-link group">
                     <div className="flex items-center">
-                      <Ratio className="group-hover:!text-primary shrink-0" />
-                      <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
+                        <MapPin className="group-hover:!text-primary shrink-0" />
+                        <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
                         Location
-                      </span>
+                        </span>
                     </div>
-                  </NavLink>
+                    </NavLink>
                 </li>
-              )}
+                )}
+
+            {user_role == "Super Admin" && (
+                <li className="menu nav-item">
+                    <NavLink to="/manufacturer" className="nav-link group">
+                    <div className="flex items-center">
+                        <Factory className="group-hover:!text-primary shrink-0" />
+                        <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
+                        Manufacturer
+                        </span>
+                    </div>
+                    </NavLink>
+                </li>
+                )}
               {user_role == "Super Admin" && (
                 <li className="menu nav-item">
                   <NavLink to="/nvr" className="nav-link group">
@@ -404,7 +382,7 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
-              {user_role == "Super Admin" && (
+              {/* {user_role == "Super Admin" && (
                 <li className="menu nav-item">
                   <NavLink to="/camera-group" className="nav-link group">
                     <div className="flex items-center">
@@ -415,7 +393,7 @@ const Sidebar = () => {
                     </div>
                   </NavLink>
                 </li>
-              )}
+              )} */}
 
               {/* <li className="menu nav-item">
                 <NavLink to="/student" className="nav-link group">
@@ -427,7 +405,7 @@ const Sidebar = () => {
                   </div>
                 </NavLink>
               </li> */}
-              <li className="menu nav-item">
+              {/* <li className="menu nav-item">
                 <NavLink to="/employee-footprint" className="nav-link group">
                   <div className="flex items-center">
                     <Footprints className="group-hover:!text-primary shrink-0" />
@@ -436,8 +414,8 @@ const Sidebar = () => {
                     </span>
                   </div>
                 </NavLink>
-              </li>
-              <li className="menu nav-item">
+              </li> */}
+              {/* <li className="menu nav-item">
                 <NavLink to="/attendance" className="nav-link group">
                   <div className="flex items-center">
                     <BookUser className="group-hover:!text-primary shrink-0" />
@@ -446,8 +424,8 @@ const Sidebar = () => {
                     </span>
                   </div>
                 </NavLink>
-              </li>
-              <li className="menu nav-item">
+              </li> */}
+              {/* <li className="menu nav-item">
                 <NavLink to="/session" className="nav-link group">
                   <div className="flex items-center">
                     <Settings className="group-hover:!text-primary shrink-0" />
@@ -456,7 +434,7 @@ const Sidebar = () => {
                     </span>
                   </div>
                 </NavLink>
-              </li>
+              </li> */}
 
               {/* <li className="menu nav-item">
                 <NavLink to="/appSettings" className="nav-link group">

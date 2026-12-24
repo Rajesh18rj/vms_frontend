@@ -3,22 +3,21 @@ import { CommonHelper } from "../helper/helper";
 
 // const APIURL = "/api";     // For Build
 // const APIURL = "https://milkymist.do365tech.com/admin/api";    // Old URL
-const APIURL = "https://blheaven.camlytix.ai/admin/api";            // New URL
-// const APIURL = "http://192.168.29.62:8000/api";                // LocalHost
+// const APIURL = "https://blheaven.camlytix.ai/admin/api";            // New URL
+const APIURL = "http://127.0.0.1:8000/api";                // LocalHost
 
 
 // const APIURL = "/api";
 export abstract class CommonService {
-  private static setHeaders() {
-    // debugger
+private static setHeaders() {
     const userData = CommonHelper.GetUserData();
-    // axios.defaults.headers.common["Authorization"] = `Bearer ${
-    //   userData?.api_token ?? ""
-    // }`;
-    // axios.defaults.headers.common["Ip"] = userData?.Ip ?? "";
+
+    axios.defaults.headers.common["Authorization"] =
+        `Bearer ${userData?.api_token ?? ""}`;
+
     axios.defaults.headers.common["Accept"] = "application/json";
     axios.defaults.headers.common["Content-Type"] = "application/json";
-  }
+}
 
   private static handleResponse(
     resolve: Function,

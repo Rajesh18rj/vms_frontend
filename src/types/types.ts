@@ -10,21 +10,62 @@ export interface Section {
   display_order: number;
 }
 
-export interface Floor {
-  block_name: ReactNode;
+
+export interface Branch {
   id: string;
   name: string;
-  block_id: string;
-  description: string;
-  display_order?: number;
+  code: string;
+  display_order: number;
 }
 
 export interface Block {
   id: string;
+  branch_id: string;
   name: string;
   description: string;
   display_order: number;
 }
+
+export interface Floor {
+  id: string;
+  block_id: string;
+  name: string;
+  description: string;
+  display_order: number;
+}
+
+export interface Location {
+  id: string;
+  floor_id: string;
+  name: string;
+  description: string;
+  display_order: number;
+}
+
+export interface Manufacturer {
+  id: string;
+  name: string;
+  mainstream_url: string;
+  substream_url: string;
+  mobile_url: string;
+  display_order: number;
+}
+
+export interface NVR {
+  id: string;
+  asset_number: string;
+  serial_number: string;
+  model_name: string;
+  manufacturer_id: string;
+  ip_address: string;
+  username: string;
+  password: string;
+  location_id: string;
+  installed_date: string;
+  display_order: number;
+  status: boolean;
+}
+
 
 export interface Nvr {
   floor_name: ReactNode;

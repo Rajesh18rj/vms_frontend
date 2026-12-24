@@ -1,67 +1,141 @@
 import React, { useEffect, useState } from "react";
+import {
+  NVR,
+  Manufacturer,
+  Location,
+  Branch,
+  Block,
+  Floor,
+} from "../types/types";
+import {
+  Camera as CameraIcon,
+  Edit,
+  MapPin,
+  Plus,
+  Radio,
+  Save,
+  Server,
+  Settings,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import Swal from "sweetalert2";
 import { CommonHelper } from "../helper/helper";
-import { Camera, Nvr, Section } from "../types/types";
-import { Edit, Plus, Save, Trash2, XCircle } from "lucide-react";
-import "flatpickr/dist/flatpickr.css";
-import Flatpickr from "react-flatpickr";
-import moment from "moment";
 import { CommonService } from "../service/commonservice.page";
+
+interface CameraItem {
+  id: string;
+  name: string;
+  serial_number?: string | null;
+  model_number?: string | null;
+  manufacturer_id?: string | null;
+  branch_id?: string | null;
+  nvr_id: string;
+  channel_no?: string | null;
+  ip_address?: string | null;
+  port?: number | null;
+  camera_type?: string | null;
+  location_id?: string | null;
+  installed_date?: string | null;
+  streaming_type?: string | null;
+  streaming_url?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  display_order?: number | null;
+  status?: boolean | number | null;
+}
 
 const Cameras = () => {
   const udata = CommonHelper.GetUserData();
   const user_id = udata?.id;
+
+  const [cameras, setCameras] = useState<CameraItem[]>([]);
+  const [nvrs, setNVRs] = useState<NVR[]>([]);
+  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [floors, setFloors] = useState<Floor[]>([]);
+
   const [showModal, setShowModal] = useState(false);
-  const [cameras, setCameras] = useState<any[]>([]);
-  const [nvrs, setNvrs] = useState<Nvr[]>([]);
-  const [departments, setDepartments] = useState<Nvr[]>([]);
-  const [sections, setSections] = useState<any[]>([]);
-  const [editingCamera, setEditingCamera] = useState<Camera | null>(null);
+  const [editingCamera, setEditingCamera] = useState<CameraItem | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
   const [formData, setFormData] = useState({
-    id: "",
-    section_id: "",
-    department_id: "",
-    nvr_id: "",
-    asset_no: "",
+    name: "",
     serial_number: "",
-    model_name: "",
-    ip_address: "",
-    port: 0,
-    manufacturer: "",
-    vendor: "",
-    install_date: moment().format("DD-MM-YYYY"),
-    status: 0,
-    type: "",
-    instance_url: null,
-    stream_url: null,
-    longitude: null,
-    latitude: null,
-    roi_x: null,
-    roi_y: null,
-    roi_height: null,
-    roi_width: null,
-  });
-  const [errors, setErrors] = useState({
-    ip_address: "",
-    port: "",
+    model_number: "",
+    branch_id: "",
+    nvr_id: "",
+    channel_no: "",
+    port: "80",
+    camera_type: "",
+    location_id: "",
+    installed_date: "",
+    streaming_type: "",
+    latitude: "",
+    longitude: "",
+    display_order: 0,
+    status: true,
   });
 
   const [searchText, setSearchText] = useState("");
-
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
 
-  const filterData = cameras.filter((camera: any) => {
-    const text = searchText.toLowerCase();
+  const selectedNVR = nvrs.find((nvr) => nvr.id === formData.nvr_id);
+
+  // Filter NVRs based on selected branch.
+  const filteredNVRs = nvrs.filter((nvr) => {
+    if (!formData.branch_id) return false;
+    const location = locations.find((item) => item.id === nvr.location_id);
+    const floor = floors.find((item) => item.id === location?.floor_id);
+    const block = blocks.find((item) => item.id === floor?.block_id);
+    return block?.branch_id === formData.branch_id;
+  });
+
+  // Filter locations based on selected branch.
+  const filteredLocations = locations.filter((location) => {
+    const floor = floors.find((item) => item.id === location.floor_id);
+    const block = blocks.find((item) => item.id === floor?.block_id);
+    return block?.branch_id === formData.branch_id;
+  });
+
+  // Search and filter.
+  const filterData = cameras.filter((camera) => {
+    const search = searchText.toLowerCase();
+
+    const nvr = nvrs.find((n) => n.id === camera.nvr_id);
+    const manufacturer = manufacturers.find(
+      (m) => m.id === camera.manufacturer_id
+    );
+    const location = locations.find((l) => l.id === camera.location_id);
+    const floor = floors.find((f) => f.id === location?.floor_id);
+    const block = blocks.find((b) => b.id === floor?.block_id);
+    const branch = branches.find(
+      (b) => b.id === (camera.branch_id || block?.branch_id)
+    );
 
     return (
-      camera.asset_no?.toLowerCase().includes(text) ||
-      camera.model_name?.toLowerCase().includes(text) ||
-      camera.ip_address?.toLowerCase().includes(text) ||
-      camera.location_name?.toLowerCase().includes(text) ||
-      camera.floor_name?.toLowerCase().includes(text) ||
-      camera.block_name?.toLowerCase().includes(text)
+      camera.name?.toLowerCase().includes(search) ||
+      camera.serial_number?.toLowerCase().includes(search) ||
+      camera.model_number?.toLowerCase().includes(search) ||
+      camera.ip_address?.toLowerCase().includes(search) ||
+      (camera.channel_no !== null &&
+        camera.channel_no !== undefined &&
+        String(camera.channel_no).toLowerCase().includes(search)) ||
+      camera.camera_type?.toLowerCase().includes(search) ||
+      camera.streaming_type?.toLowerCase().includes(search) ||
+      nvr?.asset_number?.toLowerCase().includes(search) ||
+      nvr?.model_name?.toLowerCase().includes(search) ||
+      manufacturer?.name?.toLowerCase().includes(search) ||
+      location?.name?.toLowerCase().includes(search) ||
+      floor?.name?.toLowerCase().includes(search) ||
+      block?.name?.toLowerCase().includes(search) ||
+      branch?.name?.toLowerCase().includes(search)
     );
   });
 
@@ -74,31 +148,302 @@ const Cameras = () => {
     setCurrentPage(1);
   }, [searchText, itemsPerPage]);
 
-  const handlePageChange = (pageNumber: number) => {
-    setCurrentPage(pageNumber);
-  };
+  useEffect(() => {
+    loadData();
+  }, []);
 
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
+  const loadData = async () => {
+    try {
+      setLoading(true);
+
+      const [
+        cameraData,
+        nvrData,
+        manufacturerData,
+        locationData,
+        branchData,
+        blockData,
+        floorData,
+      ] = await Promise.all([
+        CommonService.GetAll("/CameraList"),
+        CommonService.GetAll("/NVRList"),
+        CommonService.GetAll("/ManufacturerList"),
+        CommonService.GetAll("/LocationList"),
+        CommonService.GetAll("/BranchList"),
+        CommonService.GetAll("/BlockList"),
+        CommonService.GetAll("/FloorList"),
+      ]);
+
+      setCameras(Array.isArray(cameraData) ? cameraData : []);
+      setNVRs(Array.isArray(nvrData) ? nvrData : []);
+      setManufacturers(
+        Array.isArray(manufacturerData) ? manufacturerData : []
+      );
+      setLocations(Array.isArray(locationData) ? locationData : []);
+      setBranches(Array.isArray(branchData) ? branchData : []);
+      setBlocks(Array.isArray(blockData) ? blockData : []);
+      setFloors(Array.isArray(floorData) ? floorData : []);
+    } catch (error) {
+      console.error("Error loading Camera data:", error);
+      CommonHelper.ErrorToaster("Unable to load data");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleFirstPage = () => {
-    setCurrentPage(1);
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      serial_number: "",
+      model_number: "",
+      branch_id: "",
+      nvr_id: "",
+      channel_no: "",
+      port: "80",
+      camera_type: "",
+      location_id: "",
+      installed_date: "",
+      streaming_type: "",
+      latitude: "",
+      longitude: "",
+      display_order: 0,
+      status: true,
+    });
+
+    setEditingCamera(null);
+    setErrors({});
   };
 
-  const handleLastPage = () => {
-    setCurrentPage(totalPages);
+  const handleFieldChange = (field: string, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [field]: "",
+    }));
   };
 
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setItemsPerPage(Number(e.target.value));
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Please enter a camera name";
+    }
+
+    if (!formData.branch_id) {
+      newErrors.branch_id = "Please select a branch";
+    }
+
+  if (!formData.channel_no.trim()) {
+    newErrors.channel_no = "Please enter a channel number";
+  }
+
+    if (!formData.nvr_id) {
+      newErrors.nvr_id = "Please select an NVR";
+    }
+
+    if (formData.port.trim()) {
+      const portNumber = Number(formData.port);
+      if (
+        !Number.isInteger(portNumber) ||
+        portNumber < 1 ||
+        portNumber > 65535
+      ) {
+        newErrors.port = "Port must be a whole number between 1 and 65535";
+      }
+    }
+
+    if (formData.latitude.trim()) {
+      const lat = Number(formData.latitude);
+      if (Number.isNaN(lat) || lat < -90 || lat > 90) {
+        newErrors.latitude = "Latitude must be between -90 and 90";
+      }
+    }
+
+    if (formData.longitude.trim()) {
+      const lng = Number(formData.longitude);
+      if (Number.isNaN(lng) || lng < -180 || lng > 180) {
+        newErrors.longitude = "Longitude must be between -180 and 180";
+      }
+    }
+
+    if (
+      formData.display_order !== 0 &&
+      (!Number.isInteger(formData.display_order) ||
+        formData.display_order < 1)
+    ) {
+      newErrors.display_order =
+        "Display order must be a positive whole number";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
+  const handleEdit = (camera: CameraItem) => {
+    const cameraNVR = nvrs.find((nvr) => nvr.id === camera.nvr_id);
+    const derivedLocationId = camera.location_id || cameraNVR?.location_id;
+    const selectedLocation = locations.find(
+      (location) => location.id === derivedLocationId
+    );
+    const selectedFloor = floors.find(
+      (floor) => floor.id === selectedLocation?.floor_id
+    );
+    const selectedBlock = blocks.find(
+      (block) => block.id === selectedFloor?.block_id
+    );
+
+    setEditingCamera(camera);
+
+    setFormData({
+      name: camera.name || "",
+      serial_number: camera.serial_number || "",
+      model_number: camera.model_number || "",
+      branch_id: camera.branch_id || selectedBlock?.branch_id || "",
+      nvr_id: camera.nvr_id || "",
+      channel_no:
+        camera.channel_no !== null && camera.channel_no !== undefined
+          ? String(camera.channel_no)
+          : "",
+      port:
+        camera.port !== null && camera.port !== undefined
+          ? String(camera.port)
+          : "",
+      camera_type: camera.camera_type || "",
+      location_id: camera.location_id || "",
+      installed_date: camera.installed_date
+        ? camera.installed_date.substring(0, 10)
+        : "",
+      streaming_type: camera.streaming_type || "",
+      latitude:
+        camera.latitude !== null && camera.latitude !== undefined
+          ? String(camera.latitude)
+          : "",
+      longitude:
+        camera.longitude !== null && camera.longitude !== undefined
+          ? String(camera.longitude)
+          : "",
+      display_order: camera.display_order || 0,
+      status:
+        camera.status === null || camera.status === undefined
+          ? true
+          : Boolean(camera.status),
+    });
+
+    setErrors({});
+    setShowModal(true);
+  };
+
+  const handleDelete = async (camera: CameraItem) => {
+    Swal.fire({
+      icon: "warning",
+      title: "Are you sure?",
+      text: `You want to delete ${camera.name || "this camera"}?`,
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      confirmButtonColor: "#e7515a",
+      padding: "2em",
+      customClass: { popup: "sweet-alerts" },
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          const res: any = await CommonService.CommonDelete(
+            `/CameraDelete/${camera.id}`
+          );
+
+          if (res.Type === "S") {
+            CommonHelper.SuccessToaster(res.Message);
+            loadData();
+          } else {
+            if (
+              res?.Message?.includes("Integrity constraint violation: 1451")
+            ) {
+              CommonHelper.ErrorToaster(
+                "Camera cannot be deleted because it is referenced elsewhere"
+              );
+            } else {
+              CommonHelper.ErrorToaster(
+                res.Message || "Delete operation failed"
+              );
+            }
+          }
+        } catch (error) {
+          console.error("Error deleting camera:", error);
+          CommonHelper.ErrorToaster("An error occurred");
+        }
+      }
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      // IP address is populated by the backend from the selected NVR.
+      const payload = {
+        name: formData.name.trim(),
+        serial_number: formData.serial_number.trim() || null,
+        model_number: formData.model_number.trim() || null,
+        branch_id: formData.branch_id || null,
+        nvr_id: formData.nvr_id,
+        channel_no: formData.channel_no.trim() || null,
+        port: formData.port.trim() ? Number(formData.port) : null,
+        camera_type: formData.camera_type.trim() || null,
+        location_id: formData.location_id || null,
+        installed_date: formData.installed_date || null,
+        streaming_type: formData.streaming_type.trim() || null,
+        latitude: formData.latitude.trim() ? Number(formData.latitude) : null,
+        longitude: formData.longitude.trim()
+          ? Number(formData.longitude)
+          : null,
+        display_order: formData.display_order || null,
+        status: formData.status,
+      };
+
+      let result: any;
+
+      if (editingCamera) {
+        result = await CommonService.CommonPut(
+          {
+            id: editingCamera.id,
+            ...payload,
+            updated_by_id: user_id,
+          },
+          "/CameraUpdate"
+        );
+      } else {
+        result = await CommonService.CommonPost(
+          {
+            ...payload,
+            created_by_id: user_id,
+          },
+          "/CameraInsert"
+        );
+      }
+
+      if (result.Type === "S") {
+        CommonHelper.SuccessToaster(result.Message);
+        setShowModal(false);
+        resetForm();
+        loadData();
+      } else {
+        CommonHelper.ErrorToaster(result.Message || "Operation failed");
+      }
+    } catch (error) {
+      console.error("Error saving camera:", error);
+      CommonHelper.ErrorToaster("An error occurred");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -110,1110 +455,913 @@ const Cameras = () => {
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) {
-          pages.push(i);
-        }
-        pages.push(-1);
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1);
-        pages.push(-1);
-        for (let i = totalPages - 3; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        pages.push(1);
-        pages.push(-1);
-        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-          pages.push(i);
-        }
-        pages.push(-1);
-        pages.push(totalPages);
+    } else if (currentPage <= 3) {
+      for (let i = 1; i <= 4; i++) {
+        pages.push(i);
       }
+      pages.push(-1, totalPages);
+    } else if (currentPage >= totalPages - 2) {
+      pages.push(1, -1);
+      for (let i = totalPages - 3; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1, -1);
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+        pages.push(i);
+      }
+      pages.push(-1, totalPages);
     }
 
     return pages;
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Input styling.
+  const inputClass =
+    "form-input w-full rounded-lg border-gray-300 bg-white py-2.5 text-sm shadow-sm transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-[#121212] dark:text-white";
 
-  const resetForm = () => {
-    setFormData({
-      id: "",
-      section_id: "",
-      department_id: "",
-      nvr_id: "",
-      asset_no: "",
-      serial_number: "",
-      model_name: "",
-      ip_address: "",
-      port: 0,
-      manufacturer: "",
-      vendor: "",
-      install_date: moment().format("YYYY-MM-DD"),
-      status: 0,
-      latitude: "",
-      longitude: "",
-      type: "",
-      instance_url: null,
-      stream_url: null,
-      roi_x: null,
-      roi_y: null,
-      roi_height: null,
-      roi_width: null,
-    });
-    setEditingCamera(null);
-  };
+  // Dropdown styling.
+  const selectClass =
+    "form-select w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-3 pr-10 text-sm font-medium text-gray-700 shadow-sm transition-all cursor-pointer hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-[#121212] dark:text-white";
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [cameraData, nvrData, sectionData, departmentData] = await Promise.all([
-        CommonService.GetAll("/CameraList"),
-        CommonService.GetAll("/NvrList"),
-        CommonService.GetAll("/SectionList"),
-        CommonService.GetAll("/DepartmentList"),
-      ]);
-      // console.log(
-      //   "data from backend for camera nvr section: ",
-      //   cameraData,
-      //   nvrData,
-      //   sectionData
-      // );
+  const getInputClass = (field: string) =>
+    `${inputClass} ${
+      errors[field]
+        ? "!border-danger focus:!border-danger focus:!ring-danger/20"
+        : ""
+    }`;
 
-      if (cameraData.length > 0) {
-        setCameras(cameraData);
-      } else setCameras([]);
-      if (nvrData.length > 0) {
-        setNvrs(nvrData);
-      } else setNvrs([]);
-      if (sectionData.length > 0) {
-        setSections(sectionData);
-      } else setSections([]);
-      if (departmentData.length > 0) {
-        setDepartments(departmentData);
-      } else setDepartments([]);
-    } catch (error) {
-      console.error("Error loading data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEdit = (cam: Camera) => {
-    setEditingCamera(cam);
-    setFormData({
-      id: cam.id,
-      section_id: cam.section_id,
-      department_id: cam.department_id,
-      nvr_id: cam.nvr_id,
-      asset_no: cam.asset_no,
-      serial_number: cam.serial_number,
-      model_name: cam.model_name,
-      ip_address: cam.ip_address,
-      manufacturer: cam.manufacturer,
-      vendor: cam.vendor,
-      install_date: cam.install_date,
-      port: cam.port,
-      status: cam.status,
-      latitude: cam.latitude,
-      longitude: cam.longitude,
-      type: cam.type,
-      instance_url: cam.instance_url,
-      stream_url: cam.stream_url,
-      roi_x: cam.roi_x,
-      roi_y: cam.roi_y,
-      roi_height: cam.roi_height,
-      roi_width: cam.roi_width,
-    });
-    setShowModal(true);
-  };
-
-  const handleDelete = async (cam: Camera) => {
-    Swal.fire({
-      icon: "warning",
-      title: "Are you sure?",
-      text: "You want to Delete " + " " + cam.asset_no + "!",
-      showCancelButton: true,
-      confirmButtonText: "Delete",
-      confirmButtonColor: "red",
-      padding: "2em",
-      customClass: { popup: "sweet-alerts" },
-    }).then(async (result) => {
-      if (result.value) {
-        let res: any;
-        if (cam.id == null) {
-          CommonHelper.ErrorToaster("Invalid camera id");
-          return;
-        }
-        res = await CommonService.CommonDelete(`/CameraDelete/${cam.id}`);
-        // console.log("resp from delete: ", res);
-        if (res.Type == "S") {
-          await loadData();
-          CommonHelper.SuccessToaster(res.Message);
-        } else {
-          if (res?.Message?.includes("Integrity constraint violation: 1451")) {
-            CommonHelper.ErrorToaster(
-              "Camera cannot be deleted because it is referenced elsewhere"
-            );
-          } else CommonHelper.ErrorToaster(res.Message);
-        }
-      }
-    });
-  };
-
-  const isValidIP = (ip: string) => {
-    const ipRegex =
-      /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipRegex.test(ip);
-  };
-
-  // Validate port number
-  const isValidPort = (port: string) => {
-    const portNumber = parseInt(port, 10);
-    return portNumber >= 1 && portNumber <= 65535;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-
-  // Validation
-  if (!formData.ip_address) {
-    CommonHelper.ErrorToaster("IP Address is required");
-    return;
-  }
-
-  if (!isValidIP(formData.ip_address)) {
-    CommonHelper.ErrorToaster("Invalid IP address format");
-    return;
-  }
-
-  if (!formData.port) {
-    CommonHelper.ErrorToaster("Port is required");
-    return;
-  }
-
-  if (!isValidPort(formData.port.toString())) {
-    CommonHelper.ErrorToaster("Invalid port number");
-    return;
-  }
-
-  try {
-    let result;
-
-    if (editingCamera) {
-      const payload = {
-        ...formData,
-        id: editingCamera.id,
-        updated_by_id: user_id,
-      };
-
-      result = await CommonService.CommonPut(payload, "/CameraUpdate");
-    } else {
-      const payload = {
-        ...formData,
-        created_by_id: user_id,
-        status: 1, // Always insert as Active
-      };
-
-      result = await CommonService.CommonPost(payload, "/CameraInsert");
-    }
-
-    console.log("API Result:", result);
-
-    if (result?.Type === "S") {
-      CommonHelper.SuccessToaster(result.Message);
-
-      // Reload latest camera list
-      await loadData();
-
-      // Reset form
-      resetForm();
-
-      // Close modal
-      setShowModal(false);
-    } else {
-      CommonHelper.ErrorToaster(result?.Message || "Operation failed");
-    }
-  } catch (error) {
-    console.error("Camera Save Error:", error);
-    CommonHelper.ErrorToaster("An error occurred while saving camera.");
-  }
-};
-
-  const updateCameraStatus = async (payload: typeof formData) => {
-    try {
-      // console.log("Updating NVR with full data:", payload);
-      const pay = {
-        id: payload.id,
-        section_id: payload.section_id,
-        nvr_id: payload.nvr_id,
-        asset_no: payload.asset_no,
-        serial_number: payload.serial_number,
-        model_name: payload.model_name,
-        ip_address: payload.ip_address,
-        manufacturer: payload.manufacturer,
-        vendor: payload.vendor,
-        install_date: payload.install_date,
-        port: payload.port,
-        status: payload.status,
-            instance_url: payload.instance_url,
-    stream_url: payload.stream_url,
-    roi_x: payload.roi_x,
-    roi_y: payload.roi_y,
-    roi_height: payload.roi_height,
-    roi_width: payload.roi_width,
-      };
-      const result = await CommonService.CommonPut(pay, `/CameraUpdate`);
-
-      if (result.Type == "S") {
-        CommonHelper.SuccessToaster(
-          result.Message || "Status updated successfully"
-        );
-        await loadData();
-         // refresh table
-      } else {
-        CommonHelper.ErrorToaster(result.Message || "Failed to update Camera");
-      }
-    } catch (error) {
-      console.error("Error updating Camera:", error);
-      CommonHelper.ErrorToaster("An error occurred");
-    }
-  };
+  const getSelectClass = (field: string) =>
+    `${selectClass} ${
+      errors[field]
+        ? "!border-danger focus:!border-danger focus:!ring-danger/20"
+        : ""
+    }`;
 
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        </div>
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white-light">
-            Camera Details
-          </h2>
-          <p className="text-gray-600 dark:text-white-light">
-            Manage Cameras in the Organisation
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <>
+      <div className="space-y-5">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-white">
+              Camera Management
+            </h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Manage your camera devices.
+            </p>
+          </div>
+
           <button
+            type="button"
             onClick={() => {
               resetForm();
               setShowModal(true);
             }}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="btn btn-primary flex items-center gap-2"
           >
-            <Plus size={20} />
+            <Plus size={18} />
             Add Camera
           </button>
-          <input
-            type="text"
-            placeholder="Search..."
-            className="px-3 py-2 border rounded-lg focus:ring focus:ring-purple-300 text-black dark:text-white-light dark:bg-black"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
         </div>
-      </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Asset No
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Model Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Location
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  IP Address
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Last Working on
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Is Working
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Last Working on
-                </th> */}
-                {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Block Name
-                </th> */}
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200 dark:bg-black dark:!text-white-light">
-              {currentItems?.map((n) => (
-                <tr
-                  key={n.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {/* <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10"> */}
-                    {/* <div className="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center">
-                          <span className="text-white font-medium">
-                            {n?.asset_no?.charAt(0)?.toUpperCase()}
-                          </span>
-                        </div> */}
-                    {/* </div>
-                      <div className=""> */}
-                    <div className="text-sm font-medium text-gray-900 dark:text-white-light">
-                      {n.asset_no}
-                    </div>
-                    {/* <div className="text-sm text-gray-500">{user.email}</div> */}
-                    {/* </div>
-                    </div> */}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">{n.model_name}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">
-                      {n?.section
-      ? `${n?.section?.floor?.block?.name ?? "-"} > ${
-          n?.section?.floor?.name ?? "-"
-        } > ${n?.section?.name ?? "-"}`
-      : "-"}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">{n.ip_address}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">
-                      {n.last_working_on
-                        ? new Date(n.last_working_on)
-                            .toLocaleString("en-GB", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: true,
-                            })
-                            .replace(/ /g, "-")
-                            .replace(",-", " ")
-                        : "-"}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm">
-                      {n.is_working == 0 ? (
-                        <span className="px-3 py-1 rounded-full bg-red-200 text-red-800 font-medium">
-                          Not Working
-                        </span>
-                      ) : (
-                        <span className="px-3 py-1 rounded-full bg-green-200 text-green-800 font-medium">
-                          Working
-                        </span>
-                      )}
-                    </div>
-                  </td>
+        {/* Table */}
+        <div className="panel">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h5 className="text-lg font-semibold dark:text-white">
+              Camera List
+            </h5>
 
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm flex items-center">
-                      <label className="w-12 h-6 relative block">
-                        <input
-                          type="checkbox"
-                          className="custom_switch absolute w-full h-full opacity-0 z-10 cursor-pointer peer"
-                          checked={!!n.status}
-                          onChange={async (
-                            e: React.ChangeEvent<HTMLInputElement>
-                          ) => {
-                            const updatedStatus = e.target.checked ? 1 : 0;
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="form-input w-full sm:w-64"
+            />
+          </div>
 
-                            // Create full payload for this row, updating only status
-                            const payload = { ...n, status: updatedStatus };
-
-                            // Optionally update local formData if needed
-                            setFormData(payload);
-
-                            // Call API to update the full NVR data
-                            await updateCameraStatus(payload);
-                          }}
-                        />
-
-                        <span
-                          className="bg-[#ebedf2] 
-                         block h-full rounded-full 
-                         border-2 border-blue-300
-                         peer-checked:bg-blue-600 
-                         peer-checked:border-blue-600
-                         before:absolute before:left-1 
-                         before:bg-white before:peer-checked:bg-white 
-                         before:bottom-1 before:w-4 before:h-4 
-                         before:rounded-full peer-checked:before:left-7 
-                         before:transition-all before:duration-300"
-                        ></span>
-                      </label>
-
-                      {/* <span className="ml-2 font-medium">
-                     {n.status == 0 ? "Inactive" : "Active"}
-                   </span> */}
-                    </div>
-                  </td>
-                  {/* <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">{n.last_working_on}</div>
-                  </td> */}
-                  {/* <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {section.block}
-                  </td> */}
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => handleEdit(n)}
-                        className="bg-blue-600 hover:bg-blue-700 flex items-center gap-1 rounded-full p-2"
-                      >
-                        <Edit size={20} className="!text-white" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(n)}
-                        className="bg-red-600 hover:bg-red-700 flex items-center gap-1 rounded-full p-2"
-                      >
-                        <Trash2 size={20} className="!text-white" />
-                      </button>
-                    </div>
-                  </td>
+          <div className="table-responsive">
+            <table className="table-hover">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Model</th>
+                  <th>Manufacturer</th>
+                  <th>NVR</th>
+                  <th>Channel</th>
+                  <th>IP Address</th>
+                  <th>Location</th>
+                  <th>Installed Date</th>
+                  <th>Status</th>
+                  <th className="text-center">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {filterData.length > 0 && (
-          <div className="flex items-center justify-between m-3 px-4 dark:text-white-light dark:bg-black flex-wrap gap-3">
-            {/* LEFT SIDE: items per page + entries text */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <label className="text-sm text-gray-700 dark:text-white-light whitespace-nowrap">
-                  Show
-                </label>
+              </thead>
+
+              <tbody>
+                {currentItems.length > 0 ? (
+                  currentItems.map((camera) => {
+                    const nvr = nvrs.find((n) => n.id === camera.nvr_id);
+                    const manufacturer = manufacturers.find(
+                      (m) => m.id === camera.manufacturer_id
+                    );
+                    const location = locations.find(
+                      (l) => l.id === camera.location_id
+                    );
+                    const floor = floors.find(
+                      (f) => f.id === location?.floor_id
+                    );
+                    const block = blocks.find(
+                      (b) => b.id === floor?.block_id
+                    );
+                    const branch = branches.find(
+                      (b) => b.id === (camera.branch_id || block?.branch_id)
+                    );
+
+                    return (
+                      <tr key={camera.id}>
+                        <td>
+                          <div className="font-semibold text-gray-800 dark:text-white">
+                            {camera.name || "-"}
+                          </div>
+                          {camera.camera_type && (
+                            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                              {camera.camera_type}
+                            </div>
+                          )}
+                        </td>
+
+                        <td>
+                          <div>{camera.model_number || "-"}</div>
+                          {camera.serial_number && (
+                            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                              S/N: {camera.serial_number}
+                            </div>
+                          )}
+                        </td>
+
+                        <td>{manufacturer?.name || "-"}</td>
+                        <td>{nvr?.asset_number || nvr?.model_name || "-"}</td>
+                        <td>{camera.channel_no || "-"}</td>
+                        <td>{camera.ip_address || nvr?.ip_address || "-"}</td>
+
+                        <td>
+                          <div className="font-medium text-gray-800 dark:text-white">
+                            {location?.name || "-"}
+                          </div>
+                          {(branch || block || floor) && (
+                            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                              {[branch?.name, block?.name, floor?.name]
+                                .filter(Boolean)
+                                .join(" › ")}
+                            </div>
+                          )}
+                        </td>
+
+                        <td>
+                          {camera.installed_date
+                            ? camera.installed_date.substring(0, 10)
+                            : "-"}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                              camera.status
+                                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                                : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                            }`}
+                          >
+                            {camera.status ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="flex items-center justify-center gap-4">
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(camera)}
+                              title="Edit"
+                              className="text-primary hover:text-primary/80"
+                            >
+                              <Edit size={18} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(camera)}
+                              title="Delete"
+                              className="text-danger hover:text-danger/80"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={10} className="py-6 text-center text-gray-500">
+                      No Camera records found
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {filterData.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <span>Show</span>
                 <select
                   value={itemsPerPage}
-                  onChange={handleItemsPerPageChange}
-                  className="px-2 py-1 border rounded-lg text-sm text-gray-600 dark:text-white-light dark:bg-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                  className="form-select w-20 py-1.5"
                 >
                   <option value={5}>5</option>
-                  <option value={15}>15</option>
+                  <option value={10}>10</option>
                   <option value={25}>25</option>
                 </select>
-                <span className="text-sm text-gray-700 dark:text-white-light whitespace-nowrap">
-                  entries
+                <span>
+                  Showing {indexOfFirstItem + 1} to{" "}
+                  {Math.min(indexOfLastItem, filterData.length)} of{" "}
+                  {filterData.length}
                 </span>
               </div>
 
-              <div className="text-sm text-gray-700 dark:text-white-light">
-                Showing {indexOfFirstItem + 1} to{" "}
-                {Math.min(indexOfLastItem, filterData.length)} of{" "}
-                {filterData.length} entries
-              </div>
-            </div>
-
-            {/* RIGHT SIDE: << < page numbers > >> */}
-            <ul className="inline-flex items-center gap-1">
-              <li>
-                <button
-                  type="button"
-                  onClick={handleFirstPage}
-                  disabled={currentPage === 1}
-                  className={`flex justify-center font-semibold px-3.5 py-2 rounded transition border-2 ${
-                    currentPage === 1
-                      ? "text-gray-400 border-gray-200 cursor-not-allowed"
-                      : "text-dark hover:text-primary border-white-light dark:border-[#191e3a] hover:border-primary dark:hover:border-primary dark:text-white-light"
-                  }`}
-                >
-                  {"<<"}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={handlePrevPage}
-                  disabled={currentPage === 1}
-                  className={`flex justify-center font-semibold px-3.5 py-2 rounded transition border-2 ${
-                    currentPage === 1
-                      ? "text-gray-400 border-gray-200 cursor-not-allowed"
-                      : "text-dark hover:text-primary border-white-light dark:border-[#191e3a] hover:border-primary dark:hover:border-primary dark:text-white-light"
-                  }`}
-                >
-                  {"<"}
-                </button>
-              </li>
-
-              {getPageNumbers().map((pageNum, index) => (
-                <li key={index}>
-                  {pageNum === -1 ? (
-                    <span className="flex justify-center px-3.5 py-2">...</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`flex justify-center font-semibold px-3.5 py-2 rounded transition border-2 ${
-                        currentPage === pageNum
-                          ? "text-primary border-primary dark:border-primary dark:text-white-light"
-                          : "text-dark hover:text-primary border-white-light dark:border-[#191e3a] hover:border-primary dark:hover:border-primary dark:text-white-light"
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  )}
+              <ul className="inline-flex items-center gap-1">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage(1)}
+                    disabled={currentPage === 1}
+                    className="rounded border px-3 py-1.5 disabled:opacity-40 dark:border-gray-700"
+                  >
+                    {"<<"}
+                  </button>
                 </li>
-              ))}
 
-              <li>
-                <button
-                  type="button"
-                  onClick={handleNextPage}
-                  disabled={currentPage === totalPages}
-                  className={`flex justify-center font-semibold px-3.5 py-2 rounded transition border-2 ${
-                    currentPage === totalPages
-                      ? "text-gray-400 border-gray-200 cursor-not-allowed"
-                      : "text-dark hover:text-primary border-white-light dark:border-[#191e3a] hover:border-primary dark:hover:border-primary dark:text-white-light"
-                  }`}
-                >
-                  {">"}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={handleLastPage}
-                  disabled={currentPage === totalPages}
-                  className={`flex justify-center font-semibold px-3.5 py-2 rounded transition border-2 ${
-                    currentPage === totalPages
-                      ? "text-gray-400 border-gray-200 cursor-not-allowed"
-                      : "text-dark hover:text-primary border-white-light dark:border-[#191e3a] hover:border-primary dark:hover:border-primary dark:text-white-light"
-                  }`}
-                >
-                  {">>"}
-                </button>
-              </li>
-            </ul>
-          </div>
-        )}
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="rounded border px-3 py-1.5 disabled:opacity-40 dark:border-gray-700"
+                  >
+                    {"<"}
+                  </button>
+                </li>
+
+                {getPageNumbers().map((page, index) => (
+                  <li key={index}>
+                    {page === -1 ? (
+                      <span className="px-2">...</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                        className={`rounded border px-3 py-1.5 dark:border-gray-700 ${
+                          currentPage === page
+                            ? "border-primary bg-primary text-white"
+                            : "hover:bg-gray-100 dark:hover:bg-gray-800"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    )}
+                  </li>
+                ))}
+
+                <li>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="rounded border px-3 py-1.5 disabled:opacity-40 dark:border-gray-700"
+                  >
+                    {">"}
+                  </button>
+                </li>
+
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage(totalPages)}
+                    disabled={currentPage === totalPages}
+                    className="rounded border px-3 py-1.5 disabled:opacity-40 dark:border-gray-700"
+                  >
+                    {">>"}
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Modal */}
+      {/* Add / Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-100 p-4 dark:border-gray-200">
-          <div className="bg-white rounded-xl max-w-[900px] w-full border relative z-60 dark:text-white-light dark:bg-black dark:border-gray-200 max-h-[90vh] overflow-y-auto">
-            <div className="p-3 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white-light">
-                {editingCamera ? "Edit Camera" : "Add Camera"}
-              </h3>
-            </div>
-            <form onSubmit={handleSubmit} className="p-5">
-              <div className="grid xl:grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Asset Number <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.asset_no}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        asset_no: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Serial Number 
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.serial_number}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        serial_number: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Model Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.model_name}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        model_name: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Manufacturer
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.manufacturer}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        manufacturer: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Vendor
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.vendor}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        vendor: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    
-                  />
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gray-500/60 p-4">
+          <div className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-[#1b1b1b]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-[#222]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <CameraIcon size={21} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    NVR <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.nvr_id}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        nvr_id: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  >
-                    <option value={0}>-- Select NVR --</option>
-                    {nvrs.map((n) => (
-                      <option key={n.id} value={n.id}>
-                        {n.asset_no}
-                      </option>
-                    ))}
-                  </select>
+                  <h5 className="text-lg font-bold text-gray-800 dark:text-white">
+                    {editingCamera ? "Edit Camera" : "Add New Camera"}
+                  </h5>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {editingCamera
+                      ? "Update the camera information below."
+                      : "Enter the camera information to register a new camera."}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    IP Address <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.ip_address}
-                    onChange={(e) => {
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        ip_address: e.target.value,
-                      }));
-                      if (!isValidIP(formData.ip_address)) {
-                        setErrors((prevErrors) => ({
-                          ...prevErrors,
-                          ip_address: "IP Address is invalid",
-                        }));
-                      } else {
-                        setErrors((prevErrors) => ({
-                          ...prevErrors,
-                          ip_address: "",
-                        }));
-                      }
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                  {errors.ip_address && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {errors.ip_address}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Port <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.port}
-                    onChange={(e) => {
-                      let val = e.target.value;
-
-                      if (!isValidPort(val)) {
-                        setErrors((prevErrors) => ({
-                          ...prevErrors,
-                          port: "Port number must be between 1 and 65535",
-                        }));
-                        setFormData((prevData) => ({
-                          ...prevData,
-                          port: 0,
-                        }));
-                      } else {
-                        setErrors((prevErrors) => ({
-                          ...prevErrors,
-                          port: "",
-                        }));
-                        setFormData((prevData) => ({
-                          ...prevData,
-                          port: parseInt(val),
-                        }));
-                        // console.log(
-                        //   "checking on change value: ",
-                        //   parseInt(val)
-                        // );
-                      }
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                  {errors.port && (
-                    <p className="text-red-500 text-sm mt-1">{errors.port}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Camera Type <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.type}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        type: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  >
-                    <option value={0}>-- Select Type --</option>
-                    <option key="in" value="in">
-                      IN
-                    </option>
-                    <option key="out" value="out">
-                      OUT
-                    </option>
-                  </select>
-                </div>
-                {/* <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Model
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.model}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        model: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600"
-                    required
-                  />
-                </div> */}
-
-                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Department <span className="text-red-500">*</span>
-                  </label>
-                  
-                  <select
-                    value={formData.department_id}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        department_id: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  >
-                    <option value={0}>-- Select Department --</option>
-                    {departments.map((n:any) => (
-                      <option key={n.id} value={n.id}>
-                        {n.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Location <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.section_id}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        section_id: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  >
-                    <option value={0}>-- Select Location --</option>
-                    {sections.map((section) => (
-                      <option key={section.id} value={section.id}>
-                        {section?.floor?.block?.name ?? "-"} &gt;{" "}
-                        {section?.floor?.name ?? "-"} &gt; {section.name ?? "-"}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Installed Date 
-                  </label>
-                  <Flatpickr
-                    value={moment(formData.install_date).format("DD-MM-YYYY")}
-                    options={{
-                      dateFormat: "d-m-Y",
-                      position: "auto left",
-                    }}
-                    className="form-input w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600"
-                    onChange={(date: Date[]) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        install_date: date[0]
-                          ? moment(date[0]).format("YYYY-MM-DD")
-                          : "",
-                      }))
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Instance URL <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.instance_url}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        instance_url: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Stream URL <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.stream_url}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        stream_url: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Latitude: <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.latitude}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        latitude: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Longitude: <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.longitude}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        longitude: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    ROI-X <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.roi_x}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        roi_x: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    ROI-Y <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.roi_y}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        roi_y: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    ROI-Height <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.roi_height}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        roi_height: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    ROI-Width <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.roi_width}
-                    onChange={(e) =>
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        roi_width: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-600 dark:border-white-light dark:bg-black"
-                    required
-                  />
-                </div>
-                {editingCamera && (
-                  <div className="flex items-center gap-3">
-                    <label className="block text-sm font-medium text-gray-700">
-                      Status
-                    </label>
-                    <label className="w-12 h-6 relative block">
-                      <input
-                        type="checkbox"
-                        className="custom_switch absolute w-full h-full opacity-0 z-10 cursor-pointer peer"
-                        id="custom_switch_checkbox1"
-                        checked={!!formData.status}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          setFormData((prevData) => ({
-                            ...prevData,
-                            status: e.target.checked ? 1 : 0,
-                          }))
-                        }
-                      />
-
-                      <span
-                        className="bg-[#ebedf2] 
-                       block h-full rounded-full 
-                       border-2 border-blue-300
-                       peer-checked:bg-blue-600 
-                       peer-checked:border-blue-600
-                       before:absolute before:left-1 
-                       before:bg-white before:peer-checked:bg-white 
-                       before:bottom-1 before:w-4 before:h-4 
-                       before:rounded-full peer-checked:before:left-7 
-                       before:transition-all before:duration-300"
-                      ></span>
-                    </label>
-                  </div>
-                )}
               </div>
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-gray-200 bg-black hover:bg-black rounded-lg transition-colors flex gap-2 items-center border dark:border-white-light"
-                >
-                  <XCircle />
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg transition-colors flex gap-2 items-center"
-                >
-                  <Save />
-                  {editingCamera ? "Update" : "Create"} Camera
-                </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowModal(false);
+                  resetForm();
+                }}
+                className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-200 hover:text-danger dark:hover:bg-gray-700"
+                title="Close"
+              >
+                <XCircle size={21} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              {/* Form Content */}
+              <div className="overflow-y-auto px-6 py-5">
+                {/* Camera Details */}
+                <div className="mb-5 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                  <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-3 dark:border-gray-700">
+                    <div className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400">
+                      <CameraIcon size={18} />
+                    </div>
+
+                    <div>
+                      <h6 className="text-sm font-semibold text-gray-800 dark:text-white">
+                        Camera Details
+                      </h6>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Basic camera device information
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Camera Name <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.name}
+                        onChange={(e) =>
+                          handleFieldChange("name", e.target.value)
+                        }
+                        placeholder="Enter camera name"
+                        className={getInputClass("name")}
+                      />
+                      {errors.name && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Serial Number
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.serial_number}
+                        onChange={(e) =>
+                          handleFieldChange("serial_number", e.target.value)
+                        }
+                        placeholder="Enter serial number"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Model Number
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.model_number}
+                        onChange={(e) =>
+                          handleFieldChange("model_number", e.target.value)
+                        }
+                        placeholder="Enter model number"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Manufacturer (from NVR)
+                    </label>
+                    <input
+                        type="text"
+                        value={
+                        manufacturers.find(
+                            (m) => m.id === selectedNVR?.manufacturer_id
+                        )?.name || ""
+                        }
+                        placeholder="Automatically fetched from selected NVR"
+                        readOnly
+                        className={`${inputClass} cursor-not-allowed bg-gray-100 dark:bg-gray-800`}
+                    />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Camera Type
+                      </label>
+                      <input
+                        type="text"
+                        list="camera-type-options"
+                        value={formData.camera_type}
+                        onChange={(e) =>
+                          handleFieldChange("camera_type", e.target.value)
+                        }
+                        placeholder="e.g. IN, OUT, Dome, Bullet"
+                        className={inputClass}
+                      />
+                      <datalist id="camera-type-options">
+                        <option value="IN" />
+                        <option value="OUT" />
+                        <option value="Dome" />
+                        <option value="Bullet" />
+                        <option value="PTZ" />
+                      </datalist>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Status
+                      </label>
+                      <select
+                        value={formData.status ? "true" : "false"}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            "status",
+                            e.target.value === "true"
+                          )
+                        }
+                        className={selectClass}
+                      >
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Installation Location */}
+                <div className="mb-5 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                  <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-3 dark:border-gray-700">
+                    <div className="rounded-lg bg-purple-50 p-2 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400">
+                      <MapPin size={18} />
+                    </div>
+
+                    <div>
+                      <h6 className="text-sm font-semibold text-gray-800 dark:text-white">
+                        Installation Location
+                      </h6>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Select branch first to filter NVRs and locations
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Branch <span className="text-danger">*</span>
+                      </label>
+                      <select
+                        value={formData.branch_id}
+                        onChange={(e) => {
+                          setFormData({
+                            ...formData,
+                            branch_id: e.target.value,
+                            nvr_id: "",
+                            location_id: "",
+                          });
+
+                          setErrors((prev) => ({
+                            ...prev,
+                            branch_id: "",
+                            nvr_id: "",
+                            location_id: "",
+                          }));
+                        }}
+                        className={getSelectClass("branch_id")}
+                      >
+                        <option value="">Select Branch</option>
+                        {branches.map((branch) => (
+                          <option key={branch.id} value={branch.id}>
+                            {branch.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.branch_id && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.branch_id}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Block / Floor / Location
+                      </label>
+                      <select
+                        value={formData.location_id}
+                        onChange={(e) =>
+                          handleFieldChange("location_id", e.target.value)
+                        }
+                        disabled={!formData.branch_id}
+                        className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        <option value="">
+                          {formData.branch_id
+                            ? "Select installation location"
+                            : "Select branch first"}
+                        </option>
+
+                        {filteredLocations.map((location) => {
+                          const floor = floors.find(
+                            (item) => item.id === location.floor_id
+                          );
+                          const block = blocks.find(
+                            (item) => item.id === floor?.block_id
+                          );
+
+                          return (
+                            <option key={location.id} value={location.id}>
+                              {block?.name || "Block"} →{" "}
+                              {floor?.name || "Floor"} → {location.name}
+                            </option>
+                          );
+                        })}
+                      </select>
+
+                      {formData.branch_id &&
+                        filteredLocations.length === 0 && (
+                          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                            No locations available for this branch.
+                          </p>
+                        )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* NVR & Network Details */}
+                <div className="mb-5 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                  <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-3 dark:border-gray-700">
+                    <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400">
+                      <Server size={18} />
+                    </div>
+
+                    <div>
+                      <h6 className="text-sm font-semibold text-gray-800 dark:text-white">
+                        NVR & Network Details
+                      </h6>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        IP address is automatically fetched from the selected NVR
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        NVR <span className="text-danger">*</span>
+                      </label>
+                      <select
+                        value={formData.nvr_id}
+                        onChange={(e) =>
+                          handleFieldChange("nvr_id", e.target.value)
+                        }
+                        disabled={!formData.branch_id}
+                        className={`${getSelectClass("nvr_id")} disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        <option value="">
+                          {formData.branch_id
+                            ? "Select NVR"
+                            : "Select branch first"}
+                        </option>
+                        {filteredNVRs.map((nvr) => (
+                          <option key={nvr.id} value={nvr.id}>
+                            {nvr.asset_number || nvr.model_name || "NVR"}
+                            {nvr.ip_address ? ` (${nvr.ip_address})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.nvr_id && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.nvr_id}
+                        </p>
+                      )}
+                      {formData.branch_id && filteredNVRs.length === 0 && (
+                        <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                          No NVRs available for this branch.
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        IP Address (from NVR)
+                      </label>
+                      <input
+                        type="text"
+                        value={selectedNVR?.ip_address || ""}
+                        placeholder="Auto-filled from selected NVR"
+                        readOnly
+                        disabled
+                        className={`${inputClass} cursor-not-allowed bg-gray-100 opacity-75 dark:bg-gray-800`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Channel Number
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.channel_no}
+                        onChange={(e) =>
+                          handleFieldChange("channel_no", e.target.value)
+                        }
+                        placeholder="e.g. 1"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Port
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={65535}
+                        step={1}
+                        value={formData.port}
+                        onChange={(e) =>
+                          handleFieldChange("port", e.target.value)
+                        }
+                        placeholder="Default: 80"
+                        className={getInputClass("port")}
+                      />
+                      {errors.port && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.port}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Streaming Details */}
+                <div className="mb-5 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                  <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-3 dark:border-gray-700">
+                    <div className="rounded-lg bg-cyan-50 p-2 text-cyan-600 dark:bg-cyan-900/20 dark:text-cyan-400">
+                      <Radio size={18} />
+                    </div>
+
+                    <div>
+                      <h6 className="text-sm font-semibold text-gray-800 dark:text-white">
+                        Streaming Details
+                      </h6>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Stream protocol and URL configuration
+                      </p>
+                    </div>
+                  </div>
+
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Streaming Type <span className="text-danger">*</span>
+            </label>
+            <select
+            value={formData.streaming_type}
+            onChange={(e) =>
+                handleFieldChange("streaming_type", e.target.value)
+            }
+            className={getSelectClass("streaming_type")}
+            >
+            <option value="">Select Streaming Type</option>
+            <option value="main">Main</option>
+            <option value="sub">Sub</option>
+            <option value="mobile">Mobile</option>
+            </select>
+            {errors.streaming_type && (
+            <p className="mt-1.5 text-xs text-danger">
+                {errors.streaming_type}
+            </p>
+            )}
+        </div>
+
+  <div>
+    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+      Streaming URL
+    </label>
+    <input
+    type="text"
+    value={
+        editingCamera
+        ? editingCamera.streaming_url || "Streaming URL not available"
+        : "Automatically generated when saving"
+    }
+    readOnly
+    className={`${inputClass} cursor-not-allowed bg-gray-100 dark:bg-gray-800`}
+    />
+
+    <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+    Streaming URL is automatically generated and cannot be edited.
+    </p>
+    <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+      URL is generated using the selected NVR and streaming type.
+    </p>
+  </div>
+</div>
+
+
+
+                </div>
+
+                {/* Other Details */}
+                <div className="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                  <div className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-3 dark:border-gray-700">
+                    <div className="rounded-lg bg-amber-50 p-2 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400">
+                      <Settings size={18} />
+                    </div>
+
+                    <div>
+                      <h6 className="text-sm font-semibold text-gray-800 dark:text-white">
+                        Other Details
+                      </h6>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Installation date, display order, and coordinates
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Installed Date
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.installed_date}
+                        onChange={(e) =>
+                          handleFieldChange("installed_date", e.target.value)
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Display Order
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={formData.display_order || ""}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            "display_order",
+                            e.target.value ? Number(e.target.value) : 0
+                          )
+                        }
+                        placeholder="Enter display order"
+                        className={getInputClass("display_order")}
+                      />
+                      {errors.display_order && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.display_order}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Latitude
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={formData.latitude}
+                        onChange={(e) =>
+                          handleFieldChange("latitude", e.target.value)
+                        }
+                        placeholder="e.g. 11.0168"
+                        className={getInputClass("latitude")}
+                      />
+                      {errors.latitude && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.latitude}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Longitude
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={formData.longitude}
+                        onChange={(e) =>
+                          handleFieldChange("longitude", e.target.value)
+                        }
+                        placeholder="e.g. 76.9558"
+                        className={getInputClass("longitude")}
+                      />
+                      {errors.longitude && (
+                        <p className="mt-1.5 text-xs text-danger">
+                          {errors.longitude}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-[#222]">
+                <p className="hidden text-xs text-gray-500 dark:text-gray-400 sm:block">
+                  <span className="text-danger">*</span> Required fields
+                </p>
+
+                <div className="ml-auto flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowModal(false);
+                      resetForm();
+                    }}
+                    className="btn btn-outline-danger flex items-center gap-2"
+                  >
+                    <XCircle size={17} />
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="btn btn-primary flex items-center gap-2 disabled:opacity-60"
+                  >
+                    <Save size={17} />
+                    {saving
+                      ? "Saving..."
+                      : editingCamera
+                      ? "Update Camera"
+                      : "Save Camera"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

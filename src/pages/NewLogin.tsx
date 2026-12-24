@@ -1,5 +1,5 @@
 import nandi from "../../public/assets/images/loginImage.jpg";
-import logo from "../../public/assets/images/logo.png";
+import logo from "../../public/assets/images/logo_new.jpeg";
 import IconMail from "../components/Icon/IconMail";
 import IconLockDots from "../components/Icon/IconLockDots";
 import { CommonHelper } from "../helper/helper";
@@ -61,7 +61,7 @@ const NewLogin = () => {
       const data = { ...res?.AdditionalData.User };
       // console.log('data to ls: ',data);
       CommonHelper.SetLocalStorage(CommonHelper.UserStorageName, data, true);
-      navigate("/dashboard");
+      navigate("/healthcheck");
       CommonHelper.Hidespinner();
     } else {
       CommonHelper.ErrorToaster(res.Message);
@@ -141,7 +141,7 @@ const NewLogin = () => {
         </div> */}
         <div className="flex p-4 lg:p-8 flex-col items-center w-full lg:w-[80%]">
           <h1 className="text-[22px] font-bold uppercase !leading-snug text-black mb-4 text-center">
-            {t("CCTV Camera Based Attendance System")}
+            {t("VMS — Video Management Software")}
           </h1>
 
           {/* <button
