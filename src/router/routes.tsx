@@ -27,6 +27,7 @@ import CameraGroupForm from "../pages/CameraGroupForm";
 import Branches from "../pages/Branch";
 import Locations from "../pages/Location";
 import Manufacturers from "../pages/Manufacturer";
+import FavouriteCameras from "../pages/FavouriteCameras";
 
 
 
@@ -112,6 +113,16 @@ const routes = [
     element: (
       <ProtectedRoute>
         <Cameras />
+      </ProtectedRoute>
+    ),
+    layout: "default",
+  },
+
+    {
+    path: "/favorite-camera",
+    element: (
+      <ProtectedRoute>
+        <FavouriteCameras />
       </ProtectedRoute>
     ),
     layout: "default",

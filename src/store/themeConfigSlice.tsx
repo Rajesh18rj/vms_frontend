@@ -134,7 +134,7 @@ const themeConfigSlice = createSlice({
         },
 
         setPageTitle(state, { payload }) {
-            document.title = `CAMLYTIX | CCTV Camera Based Attendance System `;
+            document.title = `VMS`;
         },
     },
 });
