@@ -31,76 +31,105 @@ const UserDetail = () => {
     loadPageData();
   }, [id]);
 
-  const loadPageData = async () => {
-    try {
-      setLoading(true);
-      const [rolesData, deptsData] = await Promise.all([
-        CommonService.GetAll("/UserRoleList"),
-        CommonService.GetAll("/DepartmentList"),
-      ]);
 
-      if (rolesData && Array.isArray(rolesData)) {
+const loadPageData = async () => {
+  try {
+    setLoading(true);
+
+    const results = await Promise.allSettled([
+      CommonService.GetAll("/UserRoleList"),
+      CommonService.GetAll("/DepartmentList"),
+    ]);
+
+    // User roles
+    if (results[0].status === "fulfilled") {
+      const rolesData = results[0].value;
+
+      if (Array.isArray(rolesData)) {
         setUserRoles(rolesData);
       }
-      if (deptsData && Array.isArray(deptsData)) {
+    } else {
+      console.error("Failed to load user roles:", results[0].reason);
+    }
+
+    // Departments
+    if (results[1].status === "fulfilled") {
+      const deptsData = results[1].value;
+
+      if (Array.isArray(deptsData)) {
         setDepartments(deptsData);
       }
+    } else {
+      console.error("Failed to load departments:", results[1].reason);
+    }
 
-      if (isEdit) {
-        let userDetails: User | null = null;
-        try {
-          const response = await CommonService.GetById(id, "/UserGetById");
-          if (response && response.id) {
-            userDetails = response;
-          }
-        } catch (e) {
-          console.warn("Direct retrieval failed. Falling back to search in UserList:", e);
+    // Load user details when editing
+    if (isEdit) {
+      let userDetails: User | null = null;
+
+      try {
+        const response = await CommonService.GetById(
+          id,
+          "/UserGetById"
+        );
+
+        if (response && response.id) {
+          userDetails = response;
         }
+      } catch (e) {
+        console.warn("Direct retrieval failed. Falling back to UserList:", e);
+      }
 
-        if (!userDetails) {
-          const allUsers = await CommonService.GetAll("/UserList");
-          if (allUsers && Array.isArray(allUsers)) {
-            userDetails = allUsers.find((u: any) => String(u.id) === String(id)) || null;
-          }
-        }
+      if (!userDetails) {
+        const allUsers = await CommonService.GetAll("/UserList");
 
-        if (userDetails) {
-          setFormData({
-            first_name: userDetails.first_name || "",
-            last_name: userDetails.last_name || "",
-            email: userDetails.email || "",
-            password: "",
-            user_role_id: userDetails.user_role_id || "",
-          });
-
-          if (userDetails.notification) {
-            let noteArr: any[] = [];
-            try {
-              if (typeof userDetails.notification === "string") {
-                noteArr = JSON.parse(userDetails.notification);
-              } else if (Array.isArray(userDetails.notification)) {
-                noteArr = userDetails.notification;
-              }
-            } catch (e) {
-              console.error("Failed to parse user notification settings:", e);
-            }
-            const activeIds = noteArr
-              .filter((n: any) => n && n.is_active)
-              .map((n: any) => n.id);
-            setSelectedDeptIds(activeIds);
-          }
-        } else {
-          CommonHelper.ErrorToaster("User details not found");
-          navigate("/user");
+        if (allUsers && Array.isArray(allUsers)) {
+          userDetails =
+            allUsers.find((u: any) => String(u.id) === String(id)) || null;
         }
       }
-    } catch (error) {
-      console.error("Error loading user detail page data:", error);
-      CommonHelper.ErrorToaster("Failed to load page data");
-    } finally {
-      setLoading(false);
+
+      if (userDetails) {
+        setFormData({
+          first_name: userDetails.first_name || "",
+          last_name: userDetails.last_name || "",
+          email: userDetails.email || "",
+          password: "",
+          user_role_id: userDetails.user_role_id || "",
+        });
+
+        if (userDetails.notification) {
+          let noteArr: any[] = [];
+
+          try {
+            if (typeof userDetails.notification === "string") {
+              noteArr = JSON.parse(userDetails.notification);
+            } else if (Array.isArray(userDetails.notification)) {
+              noteArr = userDetails.notification;
+            }
+          } catch (e) {
+            console.error("Failed to parse user notification settings:", e);
+          }
+
+          const activeIds = noteArr
+            .filter((n: any) => n && n.is_active)
+            .map((n: any) => n.id);
+
+          setSelectedDeptIds(activeIds);
+        }
+      } else {
+        CommonHelper.ErrorToaster("User details not found");
+        navigate("/user");
+      }
     }
-  };
+  } catch (error) {
+    console.error("Error loading user detail page data:", error);
+    CommonHelper.ErrorToaster("Failed to load page data");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   const handleDeptToggle = (deptId: string) => {
     setSelectedDeptIds((prev) =>

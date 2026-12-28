@@ -382,7 +382,7 @@ const healthCheck = () => {
       <div className="flex justify-between mb-4">
         <div></div>
 
-        <button
+        {/* <button
           className={`flex gap-2 px-4 py-2 text-white rounded-lg transition ${
             loading
               ? "bg-gray-500 cursor-not-allowed"
@@ -428,7 +428,7 @@ const healthCheck = () => {
               Run Health Check
             </>
           )}
-        </button>
+        </button> */}
       </div>
 
       {/* Charts */}
