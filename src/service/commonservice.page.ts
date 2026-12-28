@@ -3,8 +3,8 @@ import { CommonHelper } from "../helper/helper";
 
 // const APIURL = "/api";     // For Build
 // const APIURL = "https://milkymist.do365tech.com/admin/api";    // Old URL
-// const APIURL = "https://vms.camlytix.ai/admin/api";            // New URL
-const APIURL = "http://127.0.0.1:8000/api";                // LocalHost
+const APIURL = "https://vms.camlytix.ai/admin/api";            // New URL
+// const APIURL = "http://127.0.0.1:8000/api";                // LocalHost
 
 
 // const APIURL = "/api";

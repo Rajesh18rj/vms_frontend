@@ -31,36 +31,18 @@ import IconMenuUsers from "../Icon/Menu/IconMenuUsers";
 import IconMenuPages from "../Icon/Menu/IconMenuPages";
 import IconMenuAuthentication from "../Icon/Menu/IconMenuAuthentication";
 import IconMenuDocumentation from "../Icon/Menu/IconMenuDocumentation";
-import { Blocks } from "lucide-react";
-import { Layers } from "lucide-react";
-import { Factory } from "lucide-react";
 import {
-  AlignStartVertical,
-  AlignVerticalJustifyEnd,
-  BookUser,
-  Box,
-  BriefcaseBusiness,
+  Blocks,
   Building2,
-  Camera,
-  CameraIcon,
-  CameraOff,
-  Cctv,
-  CctvIcon,
-  ChevronDown,
-  FileVideoCamera,
-  Footprints,
-  Grid2x2Check,
-  LayoutDashboard,
-  LucideCamera,
-  LucideSwitchCamera,
-  Ratio,
+  Factory,
+  Layers,
+  MapPin,
   Router,
-  Settings,
-  SwitchCamera,
-  User,
-  UserStar,
-    MapPin,
-
+  Cctv,
+  ChevronDown,
+  LayoutDashboard,
+  Heart,
+  Video
 } from "lucide-react";
 import IconUsers from "../Icon/IconUsers";
 import IconSettings from "../Icon/IconSettings";
@@ -77,6 +59,30 @@ const Sidebar = () => {
   // console.log('checking from side bar: ',user_id)
   // if (!user_id) navigate("/");
   const user_role = udata?.user_role?.name;
+  const isSuperAdmin = user_role === "Super Admin";
+
+  // Login API returns module_permissions as an array of permission keys.
+  // Also support object entries in case the API returns permission records.
+  const modulePermissions: string[] = Array.isArray(udata?.module_permissions)
+    ? udata.module_permissions
+        .map((permission: any) =>
+          typeof permission === "string"
+            ? permission
+            : permission?.permission_key
+        )
+        .filter((permission: any): permission is string =>
+          typeof permission === "string"
+        )
+    : [];
+
+  const hasPermission = (permission: string) =>
+    isSuperAdmin || modulePermissions.includes(permission);
+
+  const canViewMaster = hasPermission("master");
+  const canViewCamera = hasPermission("camera");
+  const canViewUsers = hasPermission("user");
+  const canViewFavourites = hasPermission("favourites");
+  const canViewRecordView = hasPermission("record_view");
   const [currentMenu, setCurrentMenu] = useState<string>("");
   const [errorSubMenu, setErrorSubMenu] = useState(false);
 
@@ -239,6 +245,7 @@ const Sidebar = () => {
                 </ul>
               </li>
 
+              {canViewUsers && (
               <li className="menu nav-item">
                 {/* User Management */}
                 <button
@@ -296,8 +303,35 @@ const Sidebar = () => {
                   </li>
                 </ul>
               </li>
+              )}
 
-              {user_role == "Super Admin" && (
+              {canViewFavourites && (
+                <li className="menu nav-item">
+                    <NavLink to="/favorite-camera" className="nav-link group">
+                        <div className="flex items-center">
+                            <Heart className="group-hover:!text-primary shrink-0" />
+                            <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
+                                Favourites
+                            </span>
+                        </div>
+                    </NavLink>
+                </li>
+            )}
+
+            {canViewRecordView && (
+                <li className="menu nav-item">
+                    <NavLink to="/record-view" className="nav-link group">
+                        <div className="flex items-center">
+                            <Video className="group-hover:!text-primary shrink-0" />
+                            <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
+                                Record View
+                            </span>
+                        </div>
+                    </NavLink>
+                </li>
+            )}
+
+              {canViewMaster && (
                 <li className="menu nav-item">
                     <NavLink to="/branch" className="nav-link group">
                     <div className="flex items-center">
@@ -309,7 +343,7 @@ const Sidebar = () => {
                     </NavLink>
                 </li>
                 )}
-              {user_role == "Super Admin" && (
+              {canViewMaster && (
                 <li className="menu nav-item">
                   <NavLink to="/block" className="nav-link group">
                     <div className="flex items-center">
@@ -321,7 +355,7 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
-              {user_role == "Super Admin" && (
+              {canViewMaster && (
                 <li className="menu nav-item">
                   <NavLink to="/floor" className="nav-link group">
                     <div className="flex items-center">
@@ -333,7 +367,7 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
-                {user_role == "Super Admin" && (
+                {canViewMaster && (
                 <li className="menu nav-item">
                     <NavLink to="/location" className="nav-link group">
                     <div className="flex items-center">
@@ -346,7 +380,7 @@ const Sidebar = () => {
                 </li>
                 )}
 
-            {user_role == "Super Admin" && (
+            {isSuperAdmin && (
                 <li className="menu nav-item">
                     <NavLink to="/manufacturer" className="nav-link group">
                     <div className="flex items-center">
@@ -358,7 +392,7 @@ const Sidebar = () => {
                     </NavLink>
                 </li>
                 )}
-              {user_role == "Super Admin" && (
+              {canViewCamera && (
                 <li className="menu nav-item">
                   <NavLink to="/nvr" className="nav-link group">
                     <div className="flex items-center">
@@ -370,7 +404,7 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
-              {user_role == "Super Admin" && (
+              {canViewCamera && (
                 <li className="menu nav-item">
                   <NavLink to="/camera" className="nav-link group">
                     <div className="flex items-center">
@@ -382,6 +416,8 @@ const Sidebar = () => {
                   </NavLink>
                 </li>
               )}
+            
+
               {/* {user_role == "Super Admin" && (
                 <li className="menu nav-item">
                   <NavLink to="/camera-group" className="nav-link group">

@@ -10,6 +10,7 @@ const Users = () => {
   const navigate = useNavigate();
   const udata = CommonHelper.GetUserData();
   const user_id = udata?.id;
+  const isSuperAdmin = udata?.user_role?.name === "Super Admin";
 
   const [users, setUsers] = useState<User[]>([]);
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
@@ -242,16 +243,18 @@ const Users = () => {
                   User Role
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Notifications
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {currentItems.length > 0 ? (
-                currentItems.map((u: User) => (
+                currentItems.map((u: User) => {
+                  const targetRoleName = getRoleName(u.user_role_id, u.user_role);
+                  const isTargetSuperAdmin = targetRoleName === "Super Admin";
+                  const canEditUser = isSuperAdmin || !isTargetSuperAdmin;
+
+                  return (
                   <tr
                     key={u.id}
                     className="hover:bg-gray-50 dark:text-white-light dark:bg-black dark:hover:bg-gray-800"
@@ -271,20 +274,24 @@ const Users = () => {
                         {getRoleName(u.user_role_id, u.user_role)}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-600 dark:text-gray-300 max-w-xs truncate">
-                        {getNotificationNames(u.notification)}
-                      </div>
-                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => navigate(`/user/${u.id}`)}
-                          className="bg-blue-600 hover:bg-blue-700 flex items-center gap-1 rounded-full p-2"
-                          title="Edit User"
-                        >
-                          <Edit size={18} className="text-white" />
-                        </button>
+                        {canEditUser ? (
+                          <button
+                            onClick={() => navigate(`/user/${u.id}`)}
+                            className="bg-blue-600 hover:bg-blue-700 flex items-center gap-1 rounded-full p-2"
+                            title="Edit User"
+                          >
+                            <Edit size={18} className="text-white" />
+                          </button>
+                        ) : (
+                          <span
+                            className="inline-flex items-center rounded-full bg-gray-100 px-3 py-2 text-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                            title="Only Super Admin can edit a Super Admin account"
+                          >
+                            Protected
+                          </span>
+                        )}
                         {/* <button
                           onClick={() => handleDelete(u)}
                           className="bg-red-600 hover:bg-red-700 flex items-center gap-1 rounded-full p-2"
@@ -295,7 +302,8 @@ const Users = () => {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan={5} className="text-center py-8 text-gray-500 dark:text-gray-400">
